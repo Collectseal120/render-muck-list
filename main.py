@@ -1,10 +1,15 @@
 from flask import Flask, render_template
 from flask_socketio import SocketIO, emit
 import os
+import eventlet
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+eventlet.monkey_patch()
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 app.config['SECRET_KEY'] = 'c0mh3470ct1h37tmc432tc31tv349v8j'
-socketio = SocketIO(app, async_mode='eventlet')
+socketio = SocketIO(app, async_mode='eventlet', logger=True, engineio_logger=True)
 
 # List to store usernames
 usernames = []
