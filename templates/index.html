@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muck Ship Material List</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.js"></script>
+
+    <style>
+        body {
+            background-color: orange
+        }
+        .checkBoxHolder{
+            background-color: #00000036;;
+            border-radius: 5px;
+            padding: 5px 20px;
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            flex-direction: row;
+            margin: 5px;
+        }
+        .checked {
+            background-color: #09ff4682;
+        }
+        .checkBoxHolder img{
+            width: 30px;
+            background-color: #ffffff6b;
+            padding: 5px;
+            border-radius: 5px;
+            margin: 5px;
+        }
+        .checkBoxHolder h2{
+            margin: 5px;
+        }
+        .checkBoxHolder strong{
+            font-size: 18px;
+            margin: 10px;
+            background-color: #ffffff36;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .checkBox {
+            scale: 2;
+            margin-right: 15px;
+        }
+        #listHolder{
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="listHolder"></div>
+
+    <script>
+        const socket = io.connect('http://' + document.domain + ':' + location.port);
+
+        // JavaScript data for boxes
+        const materials = [
+            { name: "Wood", value: "Wood", img: "https://i.ibb.co/0h5cGwR/Wood-NBG.webp", amount: "110-152", items: "Broken Ladder (15×2), Rock Supply Crate (10×4), Wheat Supply Crate (10×2), Raw Meat Supply Crate (10×2), Holes (up to 6×7)" },
+            { name: "Fir Wood", value: "Fir Wood", img: "https://i.ibb.co/TBLvy94/Fir-Wood-NBG.webp", amount: "15", items: "Stairs" },
+            { name: "Oak Wood", value: "Oak Wood", img: "https://i.ibb.co/NpyhNzX/Oak-Wood-NBG.webp", amount: "15", items: "Hut" },
+            { name: "Dark Oak Wood", value: "Dark Oak Wood", img: "https://i.ibb.co/nfqPmYD/Dark-Oak-Wood-NBG.webp", amount: "28", items: "Mast (20), Wheel (8)" },
+            { name: "Wheat", value: "Wheat", img: "https://i.ibb.co/qDfnmR7/Wheat-NBG.webp", amount: "30", items: "Wheat Supply Crate (15×2)" },
+            { name: "Raw Meat", value: "Raw Meat", img: "https://i.ibb.co/RgdVMr8/Raw-Meat-NBG.webp", amount: "10", items: "Raw Meat Supply Crate (5×2)" },
+            { name: "Flax Fibers", value: "Flax Fibers", img: "https://i.ibb.co/PhNHD1r/Flax-Fibers-NBG.webp", amount: "13", items: "Sail" },
+            { name: "Rope", value: "Rope", img: "https://i.ibb.co/vH5h1x0/Rope-NBG.webp", amount: "5", items: "Sail" },
+            { name: "Rock", value: "Rock", img: "https://i.ibb.co/XkkBtB2/Rock-NBG.webp", amount: "60", items: "Rock Supply Crate (15×4)" },
+            { name: "Ruby", value: "Ruby", img: "https://i.ibb.co/68wVH2F/Ruby-NBG.webp", amount: "11", items: "Engine" },
+            { name: "Gems", value: "Gems", img: "https://i.ibb.co/5nJcM7T/Gems-NBG.webp", amount: "5", items: "Engine" },
+            { name: "Iron Bar", value: "Iron Bar", img: "https://i.ibb.co/YDG3B1X/Iron-Bar-NBG.webp", amount: "32", items: "Engine (12), Cogs [(4 + extra players)×5]" },
+            { name: "Gold Bar", value: "Gold Bar", img: "https://i.ibb.co/mDyT3m5/Gold-Bar-NBG.webp", amount: "9", items: "Engine" },
+            { name: "Adamantite Bar", value: "Adamantite Bar", img: "https://i.ibb.co/jhbZdKT/Adamantite-Bar-NBG.webp", amount: "5", items: "Engine" },
+            { name: "Obamium Bar", value: "Obamium Bar", img: "https://i.ibb.co/tQM7cWC/Obamium-Bar-NBG.webp", amount: "5", items: "Engine" },
+            { name: "AncientCore", value: "AncientCore", img: "https://i.ibb.co/WcNCgJ0/Ancient-Core-NBG.webp", amount: "1", items: "No associated items" }
+        ];
+
+        // Function to create and append checkBoxHolder elements
+        function addCheckBoxBoxes(materials) {
+            const container = document.getElementById('listHolder');
+
+            materials.forEach(material => {
+                // Create the holder div
+                const box = document.createElement('div');
+                box.className = 'checkBoxHolder';
+
+                // Create the checkbox input
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'checkBox';
+                checkbox.name = 'material';
+                checkbox.value = material.value;
+
+                checkbox.addEventListener('change', (event) => {
+                    handleCheckboxChange(event, material, box);
+                });
+
+                // Create the image
+                const img = document.createElement('img');
+                img.src = material.img;
+
+                // Create the title (h2)
+                const title = document.createElement('h2');
+                title.textContent = material.name;
+
+                // Create the amount (strong)
+                const amount = document.createElement('strong');
+                amount.textContent = material.amount;
+
+                // Append all elements to the holder div
+                box.appendChild(checkbox);
+                box.appendChild(img);
+                box.appendChild(title);
+                box.appendChild(amount);
+
+                // Append the holder div to the container
+                container.appendChild(box);
+            });
+        }
+
+        // Handle checkbox state changes
+        function handleCheckboxChange(event, material, box) {
+            const checkbox = event.target;
+            const checkboxState = {
+                value: material.value,
+                checked: checkbox.checked
+            };
+            // Emit the checkbox change to the server
+            socket.emit('checkbox_change', checkboxState);
+
+            if (checkbox.checked) {
+                box.classList.add('checked');
+            } else {
+                box.classList.remove('checked');
+            }
+        }
+
+        // Listen for updates from the server
+        socket.on('update_checkboxes', function(data) {
+            // Find the checkbox and update its state
+            const checkboxes = document.querySelectorAll('.checkBox');
+            checkboxes.forEach(checkbox => {
+                const box = checkbox.closest('.checkBoxHolder');
+                if (checkbox.value === data.value) {
+                    checkbox.checked = data.checked;
+                }
+                if (checkbox.checked) {
+                    box.classList.add('checked');
+                } else {
+                    box.classList.remove('checked');
+                }
+            });
+        });
+
+        socket.on('load_checkboxes', function(data) {
+            // data is an object where each key is a checkbox value, and each value is its checked state
+            const checkboxes = document.querySelectorAll('.checkBox');
+            checkboxes.forEach(checkbox => {
+                const box = checkbox.closest('.checkBoxHolder');  // Get the parent container
+
+                if (data.hasOwnProperty(checkbox.value)) {
+                    const isChecked = data[checkbox.value];
+                    checkbox.checked = isChecked;
+
+                    // Update the container's color based on the new checkbox state
+                    if (isChecked) {
+                        box.classList.add('checked'); // Add color change if checked
+                    } else {
+                        box.classList.remove('checked'); // Remove color change if unchecked
+                    }
+                }
+            });
+        });
+
+        // Call the function to add boxes
+        addCheckBoxBoxes(materials);
+    </script>
+</body>
+</html>
